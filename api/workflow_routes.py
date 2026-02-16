@@ -30,22 +30,34 @@ async def workflow_endpoint(request: WorkflowRequest):
     
     - **input_text**: 输入文本
     - **thread_id**: 线程ID
-    - **provider**: AI提供商
-    - **model**: 具体模型名称
+    - **provider**: AI提供商，如不指定则使用默认provider(ollama)
+    - **model**: 具体模型名称，如不指定则使用对应provider的默认模型
     - **stream**: 是否启用流式响应
     """
     try:
-        validate_provider(request.provider)
+        # 处理默认provider
+        provider = request.provider or ConfigManager.get_default_provider()
+        validate_provider(provider)
+        
+        # 创建修改后的请求对象
+        from models.schemas import WorkflowRequest as WorkflowRequestModel
+        modified_request = WorkflowRequestModel(
+            input_text=request.input_text,
+            thread_id=request.thread_id,
+            provider=provider,
+            model=request.model,
+            stream=request.stream
+        )
         
         if request.stream:
             # 流式响应
             return StreamingResponse(
-                workflow_service.stream_workflow_response(request),
+                workflow_service.stream_workflow_response(modified_request),
                 media_type="text/event-stream"
             )
         else:
             # 普通响应
-            return await workflow_service.process_workflow(request)
+            return await workflow_service.process_workflow(modified_request)
             
     except ValueError as e:
         raise HTTPException(

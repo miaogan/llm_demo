@@ -15,21 +15,27 @@ logger = logging.getLogger(__name__)
 class StreamableAgent:
     """支持流式的Agent类"""
     
-    def __init__(self, provider="ollama", model=None, mcp_server=None):
-        self.provider = provider
-        self.model = model
+    def __init__(self, provider=None, model=None, mcp_server=None):
         self.mcp_server = mcp_server
         self.lite_llm = get_lite_llm_wrapper()
         self.router = ToolRouter()
         
-        # 验证提供商和模型
-        if not self.lite_llm.validate_provider_model(provider, model):
-            raise ValueError(f"不支持的提供商或模型组合: {provider}/{model}")
+        # 处理默认provider
+        from models.config import ConfigManager
+        if provider is None:
+            self.provider = ConfigManager.get_default_provider()
+        else:
+            self.provider = provider
         
-        # 如果未指定模型，使用默认模型
-        if not self.model:
-            model_mapping = self.lite_llm.model_mappings.get(provider, {})
-            self.model = model_mapping.get("default", "").split("/")[-1]
+        # 处理默认model
+        if model is None:
+            self.model = ConfigManager.get_default_model(self.provider)
+        else:
+            self.model = model
+        
+        # 验证提供商和模型
+        if not self.lite_llm.validate_provider_model(self.provider, self.model):
+            raise ValueError(f"不支持的提供商或模型组合: {self.provider}/{self.model}")
     
     async def process_stream(self, 
                            message: str, 

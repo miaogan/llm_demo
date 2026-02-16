@@ -9,7 +9,7 @@ class ChatRequest(BaseModel):
     """聊天请求模型"""
     message: str
     session_id: str = "default"
-    provider: str = "ollama"  # zhipu, dashscope 或 ollama
+    provider: Optional[str] = None  # zhipu, dashscope 或 ollama，如不指定则使用默认provider
     model: Optional[str] = None  # 具体模型名称，如不指定则使用默认模型
     stream: bool = False  # 是否启用流式响应
 
@@ -35,8 +35,8 @@ class ChatStreamChunk(BaseModel):
 class AgentRequest(BaseModel):
     """Agent请求模型 - 简化版本"""
     message: str
-    provider: str = "ollama"  # zhipu, dashscope 或 ollama
-    model: Optional[str] = os.getenv("OLLAMA_MODEL")  # 具体模型名称，如不指定则使用默认模型
+    provider: Optional[str] = None  # zhipu, dashscope 或 ollama，如不指定则使用默认provider
+    model: Optional[str] = None  # 具体模型名称，如不指定则使用默认模型
     chat_history: Optional[list] = None  # 对话历史（可选）
     stream: bool = False  # 是否启用流式响应
 
@@ -72,7 +72,7 @@ class WorkflowRequest(BaseModel):
     """工作流请求模型"""
     input_text: str
     thread_id: str = "default"
-    provider: str = "ollama"  # zhipu, dashscope 或 ollama
+    provider: Optional[str] = None  # zhipu, dashscope 或 ollama，如不指定则使用默认provider
     model: Optional[str] = None  # 具体模型名称，如不指定则使用默认模型
     stream: bool = False  # 是否启用流式响应
 

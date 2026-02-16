@@ -30,23 +30,29 @@ class WorkflowState(TypedDict):
 class SimpleWorkflow:
     """简单的LangGraph工作流（LiteLLM版本）"""
 
-    def __init__(self, provider="ollama", model=None):
+    def __init__(self, provider=None, model=None):
         # 加载环境变量
         load_dotenv()
 
         # 初始化LiteLLM包装器
-        self.provider = provider
-        self.model = model
         self.lite_llm = get_lite_llm_wrapper()
         
-        # 验证提供商和模型
-        if not self.lite_llm.validate_provider_model(provider, model):
-            raise ValueError(f"不支持的提供商或模型组合: {provider}/{model}")
+        # 处理默认provider
+        from models.config import ConfigManager
+        if provider is None:
+            self.provider = ConfigManager.get_default_provider()
+        else:
+            self.provider = provider
         
-        # 如果未指定模型，使用默认模型
-        if not self.model:
-            model_mapping = self.lite_llm.model_mappings.get(provider, {})
-            self.model = model_mapping.get("default", "").split("/")[-1]
+        # 处理默认model
+        if model is None:
+            self.model = ConfigManager.get_default_model(self.provider)
+        else:
+            self.model = model
+        
+        # 验证提供商和模型
+        if not self.lite_llm.validate_provider_model(self.provider, self.model):
+            raise ValueError(f"不支持的提供商或模型组合: {self.provider}/{self.model}")
 
         # 构建工作流图
         self.workflow = self._build_workflow()

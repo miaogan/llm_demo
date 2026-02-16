@@ -21,9 +21,12 @@ class AgentService:
     
     async def process_agent(self, request: AgentRequest) -> AgentResponse:
         """处理Agent请求"""
+        # 处理默认provider
+        provider = request.provider or ConfigManager.get_default_provider()
+        
         # 验证提供商
-        if not ConfigManager.validate_provider(request.provider):
-            raise ValueError(f"不支持的提供商: {request.provider}")
+        if not ConfigManager.validate_provider(provider):
+            raise ValueError(f"不支持的提供商: {provider}")
         
         # 检查MCP连接
         if not self.mcp_connected or self.mcp_server is None:
@@ -32,13 +35,13 @@ class AgentService:
             lite_llm = get_lite_llm_wrapper()
             response = await lite_llm.acompletion(
                 messages=[{"role": "user", "content": request.message}],
-                provider=request.provider,
+                provider=provider,
                 model=request.model
             )
             
             return AgentResponse(
                 message=request.message,
-                provider=request.provider,
+                provider=provider,
                 model=request.model,
                 response=response,
                 used_tools=[],
@@ -55,7 +58,7 @@ class AgentService:
         
         if tool_detected:
             # 执行工具调用
-            executor = ToolExecutor(self.mcp_server, request.provider, request.model)
+            executor = ToolExecutor(self.mcp_server, provider, request.model)
             execution_result = await executor.execute_tool_chain(
                 user_input=request.message,
                 tools_to_use=[m.tool_name for m in high_confidence_matches],
@@ -91,7 +94,7 @@ class AgentService:
             
             return AgentResponse(
                 message=request.message,
-                provider=request.provider,
+                provider=provider,
                 model=request.model,
                 response=final_response,
                 used_tools=execution_result.get("tools_used", []),
@@ -109,13 +112,13 @@ class AgentService:
             lite_llm = get_lite_llm_wrapper()
             response = await lite_llm.acompletion(
                 messages=[{"role": "user", "content": request.message}],
-                provider=request.provider,
+                provider=provider,
                 model=request.model
             )
 
             return AgentResponse(
                 message=request.message,
-                provider=request.provider,
+                provider=provider,
                 model=request.model,
                 response=response,
                 used_tools=[],
@@ -126,9 +129,12 @@ class AgentService:
     async def stream_agent_response(self, request: AgentRequest) -> AsyncGenerator[str, None]:
         """流式Agent响应"""
         try:
+            # 处理默认provider
+            provider = request.provider or ConfigManager.get_default_provider()
+            
             # 创建流式Agent实例
             streamable_agent = StreamableAgent(
-                provider=request.provider,
+                provider=provider,
                 model=request.model,
                 mcp_server=self.mcp_server if self.mcp_connected else None
             )
@@ -146,7 +152,7 @@ class AgentService:
                 chunk=f"处理错误: {str(e)}",
                 finished=True,
                 message=request.message,
-                provider=request.provider,
+                provider=provider,
                 model=request.model
             )
             yield f"data: {error_chunk.model_dump_json()}\n\n"

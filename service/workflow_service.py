@@ -26,12 +26,15 @@ class WorkflowService:
     
     async def process_workflow(self, request: WorkflowRequest) -> WorkflowResponse:
         """处理工作流请求"""
+        # 处理默认provider
+        provider = request.provider or ConfigManager.get_default_provider()
+        
         # 验证提供商
-        if not ConfigManager.validate_provider(request.provider):
-            raise ValueError(f"不支持的提供商: {request.provider}")
+        if not ConfigManager.validate_provider(provider):
+            raise ValueError(f"不支持的提供商: {provider}")
         
         # 获取工作流实例
-        workflow = self.get_or_create_workflow(request.provider, request.model)
+        workflow = self.get_or_create_workflow(provider, request.model)
         
         # 执行工作流
         result = await workflow.run(request.input_text, request.thread_id)
@@ -39,7 +42,7 @@ class WorkflowService:
         return WorkflowResponse(
             input_text=request.input_text,
             thread_id=request.thread_id,
-            provider=request.provider,
+            provider=provider,
             model=request.model or workflow.model,
             final_response=result.get("final_response", ""),
             task_status=result.get("task_status", "completed"),
@@ -49,8 +52,11 @@ class WorkflowService:
     async def stream_workflow_response(self, request: WorkflowRequest) -> AsyncGenerator[str, None]:
         """流式工作流响应"""
         try:
+            # 处理默认provider
+            provider = request.provider or ConfigManager.get_default_provider()
+            
             # 获取工作流实例
-            workflow = self.get_or_create_workflow(request.provider, request.model)
+            workflow = self.get_or_create_workflow(provider, request.model)
             
             # 使用流式处理器
             async for chunk in WorkflowStreamProcessor.process_workflow_request(
@@ -67,7 +73,7 @@ class WorkflowService:
                 finished=True,
                 input_text=request.input_text,
                 thread_id=request.thread_id,
-                provider=request.provider,
+                provider=provider,
                 model=request.model,
                 task_status="error"
             )

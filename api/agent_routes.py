@@ -39,23 +39,35 @@ async def agent_endpoint(request: AgentRequest):
     Agent接口 - 支持工具调用的智能代理
     
     - **message**: 用户请求消息
-    - **provider**: AI提供商
-    - **model**: 具体模型名称，如不指定则使用默认模型
+    - **provider**: AI提供商，如不指定则使用默认provider(ollama)
+    - **model**: 具体模型名称，如不指定则使用对应provider的默认模型
     - **chat_history**: 对话历史
     - **stream**: 是否启用流式响应
     """
     try:
-        validate_provider(request.provider)
+        # 处理默认provider
+        provider = request.provider or ConfigManager.get_default_provider()
+        validate_provider(provider)
+        
+        # 创建修改后的请求对象
+        from models.schemas import AgentRequest as AgentRequestModel
+        modified_request = AgentRequestModel(
+            message=request.message,
+            provider=provider,
+            model=request.model,
+            chat_history=request.chat_history,
+            stream=request.stream
+        )
         
         if request.stream:
             # 流式响应
             return StreamingResponse(
-                agent_service.stream_agent_response(request),
+                agent_service.stream_agent_response(modified_request),
                 media_type="text/event-stream"
             )
         else:
             # 普通响应
-            return await agent_service.process_agent(request)
+            return await agent_service.process_agent(modified_request)
             
     except ValueError as e:
         raise HTTPException(

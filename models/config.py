@@ -68,6 +68,28 @@ class ConfigManager:
         return config is not None and config.enabled
 
     @classmethod
+    def get_default_provider(cls) -> str:
+        """获取默认提供商 - 优先返回ollama，如果不可用则返回第一个启用的提供商"""
+        # 优先检查ollama是否启用
+        ollama_config = cls.PROVIDERS.get("ollama")
+        if ollama_config and ollama_config.enabled:
+            return "ollama"
+        
+        # 如果ollama不可用，返回第一个启用的提供商
+        enabled_providers = cls.get_enabled_providers()
+        if enabled_providers:
+            return enabled_providers[0].name
+        
+        # 如果都没有启用的提供商，返回ollama作为兜底
+        return "ollama"
+    
+    @classmethod
+    def get_default_model(cls, provider: str) -> Optional[str]:
+        """获取指定提供商的默认模型"""
+        config = cls.get_provider_config(provider)
+        return config.model if config else None
+    
+    @classmethod
     def get_service_config(cls) -> Dict[str, Any]:
         """获取完整服务配置"""
         return {

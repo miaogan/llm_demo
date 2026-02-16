@@ -31,15 +31,18 @@ async def chat_endpoint(request: ChatRequest):
     
     - **message**: 用户发送的消息
     - **session_id**: 会话ID，用于维护对话历史
-    - **provider**: AI提供商 ('zhipu', 'dashscope' 或 'ollama')
-    - **model**: 具体模型名称，如不指定则使用默认模型
+    - **provider**: AI提供商 ('zhipu', 'dashscope' 或 'ollama')，如不指定则使用默认provider(ollama)
+    - **model**: 具体模型名称，如不指定则使用对应provider的默认模型
     - **stream**: 是否启用流式响应
     """
     try:
+        # 处理默认provider
+        provider = request.provider or ConfigManager.get_default_provider()
+        
         if request.stream:
             # 流式响应
             chat_session = chat_service.get_or_create_session(
-                request.provider, request.session_id, request.model
+                provider, request.session_id, request.model
             )
             return StreamingResponse(
                 chat_service.stream_chat_response(chat_session, request),
@@ -47,7 +50,16 @@ async def chat_endpoint(request: ChatRequest):
             )
         else:
             # 普通响应
-            return await chat_service.process_chat(request)
+            # 创建新的请求对象，确保provider被正确设置
+            from models.schemas import ChatRequest as ChatRequestModel
+            modified_request = ChatRequestModel(
+                message=request.message,
+                session_id=request.session_id,
+                provider=provider,
+                model=request.model,
+                stream=request.stream
+            )
+            return await chat_service.process_chat(modified_request)
             
     except ValueError as e:
         raise HTTPException(
@@ -62,16 +74,18 @@ async def chat_endpoint(request: ChatRequest):
 
 
 @router.get("/history/{session_id}")
-async def get_chat_history(session_id: str, provider: str = "ollama"):
+async def get_chat_history(session_id: str, provider: str = None):
     """
     获取聊天历史记录
     
     - **session_id**: 会话ID
-    - **provider**: AI提供商
+    - **provider**: AI提供商，如不指定则使用默认provider(ollama)
     """
     try:
-        validate_provider(provider)
-        return chat_service.get_history(provider, session_id)
+        # 处理默认provider
+        actual_provider = provider or ConfigManager.get_default_provider()
+        validate_provider(actual_provider)
+        return chat_service.get_history(actual_provider, session_id)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -85,16 +99,18 @@ async def get_chat_history(session_id: str, provider: str = "ollama"):
 
 
 @router.delete("/history/{session_id}")
-async def clear_chat_history(session_id: str, provider: str = "ollama"):
+async def clear_chat_history(session_id: str, provider: str = None):
     """
     清空聊天历史记录
     
     - **session_id**: 会话ID
-    - **provider**: AI提供商
+    - **provider**: AI提供商，如不指定则使用默认provider(ollama)
     """
     try:
-        validate_provider(provider)
-        return chat_service.clear_history(provider, session_id)
+        # 处理默认provider
+        actual_provider = provider or ConfigManager.get_default_provider()
+        validate_provider(actual_provider)
+        return chat_service.clear_history(actual_provider, session_id)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

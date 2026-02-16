@@ -25,12 +25,15 @@ class ChatService:
     
     async def process_chat(self, request: ChatRequest) -> ChatResponse:
         """处理聊天请求"""
+        # 处理默认provider
+        provider = request.provider or ConfigManager.get_default_provider()
+        
         # 验证提供商
-        if not ConfigManager.validate_provider(request.provider):
-            raise ValueError(f"不支持的提供商: {request.provider}")
+        if not ConfigManager.validate_provider(provider):
+            raise ValueError(f"不支持的提供商: {provider}")
         
         # 获取会话
-        chat_session = self.get_or_create_session(request.provider, request.session_id, request.model)
+        chat_session = self.get_or_create_session(provider, request.session_id, request.model)
         
         # 处理聊天
         response = chat_session.chat(request.message, request.session_id)
@@ -38,7 +41,7 @@ class ChatService:
         return ChatResponse(
             message=request.message,
             session_id=request.session_id,
-            provider=request.provider,
+            provider=provider,
             model=request.model or chat_session.model,
             response=response
         )
@@ -71,12 +74,15 @@ class ChatService:
     async def stream_chat_response(self, chat_session: SimpleChatSession, request: ChatRequest) -> AsyncGenerator[str, None]:
         """流式聊天响应"""
         try:
+            # 处理默认provider
+            provider = request.provider or ConfigManager.get_default_provider()
+            
             async for chunk in chat_session.stream_chat(request.message, request.session_id):
                 stream_chunk = ChatStreamChunk(
                     chunk=chunk,
                     finished=False,
                     session_id=request.session_id,
-                    provider=request.provider,
+                    provider=provider,
                     model=request.model or chat_session.model
                 )
                 yield f"data: {stream_chunk.model_dump_json()}\n\n"
@@ -86,7 +92,7 @@ class ChatService:
                 chunk="",
                 finished=True,
                 session_id=request.session_id,
-                provider=request.provider,
+                provider=provider,
                 model=request.model or chat_session.model
             )
             yield f"data: {final_chunk.model_dump_json()}\n\n"
@@ -97,7 +103,7 @@ class ChatService:
                 chunk=f"处理错误: {str(e)}",
                 finished=True,
                 session_id=request.session_id,
-                provider=request.provider,
+                provider=provider,
                 model=request.model or chat_session.model
             )
             yield f"data: {error_chunk.model_dump_json()}\n\n"
