@@ -241,7 +241,6 @@ data/
 *.pkl
 
 # Model files and weights
-models/
 *.h5
 *.pt
 *.pth
