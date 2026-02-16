@@ -1,0 +1,30 @@
+[project]
+name = "llm-demo"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "langchain>=0.3.0",
+    "langchain-community>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-ollama>=0.1.0",
+    "zhipuai>=2.0.0",
+    "dashscope>=1.14.0",
+    "ollama>=0.1.0",
+    "python-dotenv>=1.0.0",
+    "fastmcp>=0.1.0",
+    "asyncio-mqtt>=0.16.0",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.20.0",
+    "pydantic>=2.0.0",
+    "python-multipart>=0.0.9",
+    "litellm>=1.40.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["*"]
